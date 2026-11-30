@@ -99,7 +99,7 @@ automatically. The Gemini API calls them, not the sandbox, so:
 
 Each turn creates an ephemeral self-hosted environment and deletes it when the
 turn finishes (removing the environment key from disk as well). When
-`AX_SESSION_FILE` carries a session ID, `last_interaction_id` is retained in
+`AX_SESSION_ID` carries a session ID, `last_interaction_id` is retained in
 `<workspace>/.ax/sessions/<id>/managed-agent.json` so follow-up turns continue
 from `previous_interaction_id` on a fresh environment.
 

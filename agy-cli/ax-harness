@@ -26,7 +26,7 @@
 #   AX_MCP_CONFIG_FILE  optional path to the Workspace's MCP servers as
 #                       {"mcpServers": {...}}; each is registered with
 #                       `agy mcp add` before the task runs
-#   AX_SESSION_FILE     optional path to spec.sessionId; when non-empty,
+#   AX_SESSION_ID       optional spec.sessionId; when non-empty,
 #                       ~/.gemini/antigravity-cli is symlinked to
 #                       <workspace>/.ax/sessions/<sessionId> so conversation
 #                       state survives suspend/resume and follow-up turns resume
@@ -36,8 +36,8 @@
 #   cwd                 the task's workspace
 #
 # Optional environment variables:
-#   AX_SESSION_DIR       override the durable session directory when
-#                        AX_SESSION_FILE is set (default:
+#   AX_SESSION_DIR       override the durable session directory when the
+#                        task has a session ID (default:
 #                        <workspace>/.ax/sessions/<sessionId>)
 #   AGY_BIN              binary name or path (default: "agy")
 #   AX_CA_BUNDLE         CA bundle path (default: /run/ate/egress-trust-bundle/trust-bundle.pem)
@@ -52,11 +52,8 @@ if [[ ! -s "${goal_file}" ]]; then
   exit 2
 fi
 
-session_file="${AX_SESSION_FILE:-}"
-session_id=""
-if [[ -n "${session_file}" && -s "${session_file}" ]]; then
-  session_id="$(tr -d '\r\n' < "${session_file}")"
-fi
+# Empty when the task has no session.
+session_id="${AX_SESSION_ID:-}"
 
 export HOME="${HOME:-/root}"
 
@@ -67,7 +64,7 @@ export HOME="${HOME:-/root}"
 resume_session="false"
 if [[ -n "${session_id}" ]]; then
   if [[ ! "${session_id}" =~ ^[A-Za-z0-9._-]+$ || "${session_id}" == "." || "${session_id}" == ".." ]]; then
-    echo "ax-launcher: invalid session ID ${session_id:?} in ${session_file}" >&2
+    echo "ax-launcher: invalid session ID ${session_id:?}" >&2
     exit 2
   fi
   session_dir="${AX_SESSION_DIR:-${PWD}/.ax/sessions/${session_id}}"

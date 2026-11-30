@@ -42,7 +42,7 @@ run_case() {
   printf '%s' "${cfg}" >"${TMP}/config.json"
   (
     cd "${TMP}"
-    env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_FILE -u AX_SESSION_DIR \
+    env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_ID -u AX_SESSION_DIR \
       HOME="${TMP}/testhome" "$@" \
       AX_GOAL_FILE="${TMP}/goal.md" \
       AX_CONFIG_FILE="${TMP}/config.json" \
@@ -193,7 +193,7 @@ rc=$?
 set -e
 test "${rc}" -ne 0
 
-# 15. AX_SESSION_FILE preserves HOME (e.g. ~/.gitconfig) while symlinking
+# 15. AX_SESSION_ID preserves HOME (e.g. ~/.gitconfig) while symlinking
 #     ~/.gemini/antigravity-cli to <workspace>/.ax/sessions/<id>, omits
 #     --continue on Turn 1, and passes --continue once conversation state exists.
 cat >"${TMP}/home-agy" <<'EOF'
@@ -211,13 +211,12 @@ EOF
 chmod +x "${TMP}/home-agy"
 mkdir -p "${TMP}/userhome"
 printf '[user]\n\tname = test\n' >"${TMP}/userhome/.gitconfig"
-printf 'sess-42\n' >"${TMP}/session-id"
 turn1="$(
   cd "${TMP}"
-  env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_DIR \
+  env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_ID -u AX_SESSION_DIR \
     HOME="${TMP}/userhome" \
     AX_GOAL_FILE="${TMP}/goal.md" \
-    AX_SESSION_FILE="${TMP}/session-id" \
+    AX_SESSION_ID=sess-42 \
     AGY_BIN="${TMP}/home-agy" \
     "${DIR}/ax-harness"
 )"
@@ -228,10 +227,10 @@ mkdir -p "${TMP}/.ax/sessions/sess-42/conversations"
 touch "${TMP}/.ax/sessions/sess-42/conversations/conv.db"
 turn2="$(
   cd "${TMP}"
-  env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_DIR \
+  env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_ID -u AX_SESSION_DIR \
     HOME="${TMP}/userhome" \
     AX_GOAL_FILE="${TMP}/goal.md" \
-    AX_SESSION_FILE="${TMP}/session-id" \
+    AX_SESSION_ID=sess-42 \
     AGY_BIN="${TMP}/home-agy" \
     "${DIR}/ax-harness"
 )"
@@ -242,13 +241,12 @@ check_eq "session-turn-2" "${turn2}" \
 #      empty session directory and replaced by a symlink.
 mkdir -p "${TMP}/migratehome/.gemini/antigravity-cli"
 printf 'keep' >"${TMP}/migratehome/.gemini/antigravity-cli/marker.txt"
-printf 'sess-migrate\n' >"${TMP}/session-migrate"
 migrated="$(
   cd "${TMP}"
-  env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_DIR \
+  env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_ID -u AX_SESSION_DIR \
     HOME="${TMP}/migratehome" \
     AX_GOAL_FILE="${TMP}/goal.md" \
-    AX_SESSION_FILE="${TMP}/session-migrate" \
+    AX_SESSION_ID=sess-migrate \
     AGY_BIN="${TMP}/home-agy" \
     "${DIR}/ax-harness"
 )"
@@ -258,21 +256,30 @@ test "$(cat "${TMP}/.ax/sessions/sess-migrate/marker.txt")" = "keep"
 
 # 16. Explicit continue:false or conversation in spec.config is not overridden.
 check_eq "session-explicit-no-continue" \
-  "$(run_case '{"continue":false}' AX_SESSION_FILE="${TMP}/session-id")" \
+  "$(run_case '{"continue":false}' AX_SESSION_ID=sess-42)" \
   "[\"--add-dir=${TMP}\", \"--continue=false\", \"--dangerously-skip-permissions\", \"--print=Reply with MOCK_OK.\"]"
 check_eq "session-explicit-conversation" \
-  "$(run_case '{"conversation":"conv-99"}' AX_SESSION_FILE="${TMP}/session-id")" \
+  "$(run_case '{"conversation":"conv-99"}' AX_SESSION_ID=sess-42)" \
   "[\"--add-dir=${TMP}\", \"--conversation=conv-99\", \"--dangerously-skip-permissions\", \"--print=Reply with MOCK_OK.\"]"
 
 # 17. Invalid session IDs (e.g. path traversal) are rejected with exit code 2.
 for bad in "../escape" "a/b" ".."; do
-  printf '%s' "${bad}" >"${TMP}/bad-session"
   set +e
-  run_case '{}' AX_SESSION_FILE="${TMP}/bad-session" >/dev/null 2>&1
+  run_case '{}' AX_SESSION_ID="${bad}" >/dev/null 2>&1
   rc=$?
   set -e
   test "${rc}" -eq 2
 done
+
+# 17b. An empty AX_SESSION_ID means the task has no session, and
+#      AX_SESSION_FILE (google/ax before #800) is no longer read.
+printf 'sess-42\n' >"${TMP}/session-id"
+check_eq "session-id-empty" \
+  "$(run_case '{}' AX_SESSION_ID= AX_SESSION_FILE="${TMP}/session-id")" \
+  "${DEFAULT_ARGS}"
+check_eq "session-file-ignored" \
+  "$(run_case '{}' AX_SESSION_FILE="${TMP}/session-id")" \
+  "${DEFAULT_ARGS}"
 
 # 18. Same path in AX_OUTPUT_FILE and spec.config.outputFile writes atomically,
 #     cleans up stale .tmp.* files from interrupted runs, and leaves no .tmp files.

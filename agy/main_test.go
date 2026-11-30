@@ -422,10 +422,8 @@ func TestMCP(t *testing.T) {
 
 func TestSession(t *testing.T) {
 	e := newEnv(t)
-	session := filepath.Join(e.runDir, "session-id")
-	os.WriteFile(session, []byte("sess-1\n"), 0o644)
 	for _, goal := range []string{"turn one", "turn two"} {
-		if code, _, stderr := e.run(goal, "{}", "AX_SESSION_FILE="+session); code != 0 {
+		if code, _, stderr := e.run(goal, "{}", "AX_SESSION_ID=sess-1"); code != 0 {
 			t.Fatalf("%s: code=%d stderr=%s", goal, code, stderr)
 		}
 	}
@@ -453,6 +451,28 @@ func TestSession(t *testing.T) {
 	}
 	if fi, _ := os.Stat(path); fi.Mode().Perm() != 0o600 {
 		t.Errorf("state mode %v, want 0600", fi.Mode().Perm())
+	}
+}
+
+// The session ID comes from AX_SESSION_ID only: AX_SESSION_FILE (google/ax
+// before #800) is no longer read.
+func TestSessionID(t *testing.T) {
+	e := newEnv(t)
+	session := filepath.Join(e.runDir, "session-id")
+	os.WriteFile(session, []byte("sess-file\n"), 0o644)
+	for _, extra := range [][]string{
+		{"AX_SESSION_FILE=" + session},
+		{"AX_SESSION_ID=", "AX_SESSION_FILE=" + session},
+	} {
+		if code, _, stderr := e.run("no session", "{}", extra...); code != 0 {
+			t.Fatalf("%v: code=%d stderr=%s", extra, code, stderr)
+		}
+		if _, err := os.Stat(filepath.Join(e.ws, ".ax", "sessions")); !os.IsNotExist(err) {
+			t.Errorf("%v: session state exists (err = %v), want no session", extra, err)
+		}
+	}
+	if code, _, _ := e.run("bad", "{}", "AX_SESSION_ID=../escape"); code != 2 {
+		t.Errorf("invalid AX_SESSION_ID: code=%d, want 2", code)
 	}
 }
 
@@ -637,13 +657,11 @@ func TestBadInputs(t *testing.T) {
 
 func TestSessionPreservesExplicitPreviousInteractionID(t *testing.T) {
 	e := newEnv(t)
-	session := filepath.Join(e.runDir, "session-id")
-	os.WriteFile(session, []byte("sess-explicit\n"), 0o644)
-	if code, _, stderr := e.run("turn one", "{}", "AX_SESSION_FILE="+session); code != 0 {
+	if code, _, stderr := e.run("turn one", "{}", "AX_SESSION_ID=sess-explicit"); code != 0 {
 		t.Fatalf("turn one: code=%d stderr=%s", code, stderr)
 	}
 	cfg := `{"previousInteractionId":"explicit-prev-99"}`
-	if code, _, stderr := e.run("turn two", cfg, "AX_SESSION_FILE="+session); code != 0 {
+	if code, _, stderr := e.run("turn two", cfg, "AX_SESSION_ID=sess-explicit"); code != 0 {
 		t.Fatalf("turn two: code=%d stderr=%s", code, stderr)
 	}
 	posts := interactionPosts(e.api.entries())
@@ -678,13 +696,11 @@ func TestRequiresActionClearsPendingAndDeletesEnv(t *testing.T) {
 
 	t.Run("session_deletes_env_and_clears_pending", func(t *testing.T) {
 		e := newEnv(t)
-		session := filepath.Join(e.runDir, "session-id")
-		os.WriteFile(session, []byte("sess-ra\n"), 0o644)
 		// First turn succeeds to populate LastInteractionID, then second turn hits requires_action.
-		if code, _, stderr := e.run("turn one", "{}", "AX_SESSION_FILE="+session); code != 0 {
+		if code, _, stderr := e.run("turn one", "{}", "AX_SESSION_ID=sess-ra"); code != 0 {
 			t.Fatalf("turn one: code=%d stderr=%s", code, stderr)
 		}
-		if code, _, _ := e.run("status=requires_action", "{}", "AX_SESSION_FILE="+session); code != 1 {
+		if code, _, _ := e.run("status=requires_action", "{}", "AX_SESSION_ID=sess-ra"); code != 1 {
 			t.Fatalf("turn two: code=%d, want 1", code)
 		}
 		nDel := 0

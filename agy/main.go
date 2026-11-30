@@ -31,7 +31,7 @@
 //	AX_MCP_CONFIG_FILE  optional path to the Workspace's MCP servers; HTTP
 //	                    servers are added to the interaction's tools, which
 //	                    the Gemini API calls (stdio servers are skipped)
-//	AX_SESSION_FILE     optional path to spec.sessionId; when non-empty,
+//	AX_SESSION_ID       optional spec.sessionId; when non-empty,
 //	                    the last interaction ID is kept in
 //	                    <workspace>/.ax/sessions/<id> so follow-up turns
 //	                    continue from previous_interaction_id. The remote
@@ -428,11 +428,8 @@ func (h *harness) run(ctx context.Context) (int, error) {
 		}
 	}
 
-	sessionFile, err := readFile(h.getenv("AX_SESSION_FILE"))
-	if err != nil {
-		return 1, err
-	}
-	sessionID := strings.TrimSpace(sessionFile)
+	// Empty when the task has no session.
+	sessionID := strings.TrimSpace(h.getenv("AX_SESSION_ID"))
 	if sessionID != "" && (!sessionIDRE.MatchString(sessionID) || sessionID == "." || sessionID == "..") {
 		return 2, fmt.Errorf("invalid session ID %q", sessionID)
 	}
