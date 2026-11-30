@@ -36,9 +36,6 @@
 #   cwd                 the task's workspace
 #
 # Optional environment variables:
-#   AX_SESSION_DIR       override the durable session directory when the
-#                        task has a session ID (default:
-#                        <workspace>/.ax/sessions/<sessionId>)
 #   AGY_BIN              binary name or path (default: "agy")
 #   AX_CA_BUNDLE         CA bundle path (default: /run/ate/egress-trust-bundle/trust-bundle.pem)
 
@@ -67,7 +64,7 @@ if [[ -n "${session_id}" ]]; then
     echo "ax-launcher: invalid session ID ${session_id:?}" >&2
     exit 2
   fi
-  session_dir="${AX_SESSION_DIR:-${PWD}/.ax/sessions/${session_id}}"
+  session_dir="${PWD}/.ax/sessions/${session_id}"
   mkdir -p "${session_dir}" "${HOME}/.gemini"
   agy_data_dir="${HOME}/.gemini/antigravity-cli"
   if [[ "${agy_data_dir}" != "${session_dir}" ]]; then

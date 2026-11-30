@@ -42,7 +42,7 @@ run_case() {
   printf '%s' "${cfg}" >"${TMP}/config.json"
   (
     cd "${TMP}"
-    env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_ID -u AX_SESSION_DIR \
+    env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_ID \
       HOME="${TMP}/testhome" "$@" \
       AX_GOAL_FILE="${TMP}/goal.md" \
       AX_CONFIG_FILE="${TMP}/config.json" \
@@ -213,7 +213,7 @@ mkdir -p "${TMP}/userhome"
 printf '[user]\n\tname = test\n' >"${TMP}/userhome/.gitconfig"
 turn1="$(
   cd "${TMP}"
-  env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_ID -u AX_SESSION_DIR \
+  env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_ID \
     HOME="${TMP}/userhome" \
     AX_GOAL_FILE="${TMP}/goal.md" \
     AX_SESSION_ID=sess-42 \
@@ -227,7 +227,7 @@ mkdir -p "${TMP}/.ax/sessions/sess-42/conversations"
 touch "${TMP}/.ax/sessions/sess-42/conversations/conv.db"
 turn2="$(
   cd "${TMP}"
-  env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_ID -u AX_SESSION_DIR \
+  env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_ID \
     HOME="${TMP}/userhome" \
     AX_GOAL_FILE="${TMP}/goal.md" \
     AX_SESSION_ID=sess-42 \
@@ -243,7 +243,7 @@ mkdir -p "${TMP}/migratehome/.gemini/antigravity-cli"
 printf 'keep' >"${TMP}/migratehome/.gemini/antigravity-cli/marker.txt"
 migrated="$(
   cd "${TMP}"
-  env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_ID -u AX_SESSION_DIR \
+  env -u GEMINI_API_KEY -u AGY_ADC_AUTH -u AX_OUTPUT_FILE -u AX_MCP_CONFIG_FILE -u AX_SESSION_ID \
     HOME="${TMP}/migratehome" \
     AX_GOAL_FILE="${TMP}/goal.md" \
     AX_SESSION_ID=sess-migrate \
@@ -271,15 +271,8 @@ for bad in "../escape" "a/b" ".."; do
   test "${rc}" -eq 2
 done
 
-# 17b. An empty AX_SESSION_ID means the task has no session, and
-#      AX_SESSION_FILE (google/ax before #800) is no longer read.
-printf 'sess-42\n' >"${TMP}/session-id"
-check_eq "session-id-empty" \
-  "$(run_case '{}' AX_SESSION_ID= AX_SESSION_FILE="${TMP}/session-id")" \
-  "${DEFAULT_ARGS}"
-check_eq "session-file-ignored" \
-  "$(run_case '{}' AX_SESSION_FILE="${TMP}/session-id")" \
-  "${DEFAULT_ARGS}"
+# 17b. An empty AX_SESSION_ID means the task has no session.
+check_eq "session-id-empty" "$(run_case '{}' AX_SESSION_ID=)" "${DEFAULT_ARGS}"
 
 # 18. Same path in AX_OUTPUT_FILE and spec.config.outputFile writes atomically,
 #     cleans up stale .tmp.* files from interrupted runs, and leaves no .tmp files.

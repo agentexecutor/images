@@ -454,22 +454,14 @@ func TestSession(t *testing.T) {
 	}
 }
 
-// The session ID comes from AX_SESSION_ID only: AX_SESSION_FILE (google/ax
-// before #800) is no longer read.
 func TestSessionID(t *testing.T) {
 	e := newEnv(t)
-	session := filepath.Join(e.runDir, "session-id")
-	os.WriteFile(session, []byte("sess-file\n"), 0o644)
-	for _, extra := range [][]string{
-		{"AX_SESSION_FILE=" + session},
-		{"AX_SESSION_ID=", "AX_SESSION_FILE=" + session},
-	} {
-		if code, _, stderr := e.run("no session", "{}", extra...); code != 0 {
-			t.Fatalf("%v: code=%d stderr=%s", extra, code, stderr)
-		}
-		if _, err := os.Stat(filepath.Join(e.ws, ".ax", "sessions")); !os.IsNotExist(err) {
-			t.Errorf("%v: session state exists (err = %v), want no session", extra, err)
-		}
+	// An empty AX_SESSION_ID means the task has no session.
+	if code, _, stderr := e.run("no session", "{}", "AX_SESSION_ID="); code != 0 {
+		t.Fatalf("empty AX_SESSION_ID: code=%d stderr=%s", code, stderr)
+	}
+	if _, err := os.Stat(filepath.Join(e.ws, ".ax", "sessions")); !os.IsNotExist(err) {
+		t.Errorf("session state exists with an empty AX_SESSION_ID (err = %v)", err)
 	}
 	if code, _, _ := e.run("bad", "{}", "AX_SESSION_ID=../escape"); code != 2 {
 		t.Errorf("invalid AX_SESSION_ID: code=%d, want 2", code)

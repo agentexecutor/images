@@ -47,7 +47,6 @@
 //	                        by an AX Gateway)
 //	GOOGLE_GEMINI_BASE_URL  API base URL (default:
 //	                        https://generativelanguage.googleapis.com)
-//	AX_SESSION_DIR          override the session directory
 //	AX_POLL_INTERVAL        interval between interaction status polls
 //	                        (Go duration, default 2s)
 //	GEMINI_API_BIN          gemini-api binary (default: gemini-api)
@@ -439,10 +438,7 @@ func (h *harness) run(ctx context.Context) (int, error) {
 	}
 	stateDir := filepath.Join(wd, ".ax")
 	if sessionID != "" {
-		stateDir = h.getenv("AX_SESSION_DIR")
-		if stateDir == "" {
-			stateDir = filepath.Join(wd, ".ax", "sessions", sessionID)
-		}
+		stateDir = filepath.Join(wd, ".ax", "sessions", sessionID)
 	}
 	st, err := loadState(stateDir)
 	if err != nil {
