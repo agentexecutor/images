@@ -360,17 +360,6 @@ func loadState(dir string) (*state, error) {
 	if err := json.Unmarshal(b, s); err != nil {
 		return nil, fmt.Errorf("%s: %w", s.path, err)
 	}
-	// Read legacy state files written before last_interaction_id was renamed
-	// to previous_interaction_id; save() writes only previous_interaction_id.
-	if s.PreviousInteractionID == "" {
-		var legacy struct {
-			LastInteractionID string `json:"last_interaction_id"`
-		}
-		if err := json.Unmarshal(b, &legacy); err != nil {
-			return nil, fmt.Errorf("%s: %w", s.path, err)
-		}
-		s.PreviousInteractionID = legacy.LastInteractionID
-	}
 	return s, nil
 }
 
