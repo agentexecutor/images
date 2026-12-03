@@ -7,6 +7,16 @@ volume.
 
 ## Example
 
+Store the API key in a Secret in `default` and label it for credential
+injection:
+
+```bash
+kubectl create secret generic gemini-api-key --from-literal=api-key="$GEMINI_API_KEY"
+kubectl label secret gemini-api-key ax.io/credential=true
+```
+
+Save as `task.yaml`:
+
 ```yaml
 apiVersion: ax.io/v1alpha1
 kind: Gateway
@@ -20,7 +30,7 @@ spec:
         effects:
           replaceHeaders:
             - header: x-goog-api-key
-              credentialUri: "ate-secret://k8s.io/default/<namespace>/<secret>/api-key"
+              credentialUri: "ate-secret://k8s.io/default/default/gemini-api-key/api-key"
 ---
 apiVersion: ax.io/v1alpha1
 kind: Task
@@ -29,7 +39,7 @@ metadata:
   atespace: default
 spec:
   profile:
-    # Find the digest at https://github.com/orgs/agentexecutor/packages?repo_name=images
+    # Find the digest at https://github.com/agentexecutor/images/releases
     image: "ghcr.io/agentexecutor/agy-cli@sha256:<digest>"
     resources:
       limits:
@@ -42,6 +52,16 @@ spec:
       value: placeholder # replaced outside the sandbox by antigravity-gw
   goal:
     text: "Create /workspace/hello.py that prints hello, and run it."
+  debug: true # enables `ax ssh`
+```
+
+Apply and resume the task, then check its output once it finishes:
+
+```bash
+ax apply -f task.yaml
+ax resume task antigravity-example
+ax ssh antigravity-example -- cat /workspace/.ax/output
+ax ssh antigravity-example -- python3 /workspace/hello.py
 ```
 
 The image includes the latest `agy` at the time it was built. The Gateway
