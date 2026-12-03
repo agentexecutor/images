@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
-Prebuilt container images for [AX](https://github.com/agentexecutor), such as
+Prebuilt container images for [AX](https://github.com/google/ax), such as
 agent images (Antigravity) and, later, Claude Code and MCP server images.
 
 Images are built by this repository's CI and published to
