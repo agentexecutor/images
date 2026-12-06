@@ -23,7 +23,7 @@ FROM golang:1.26-bookworm@sha256:dc40a13b61304647ed7e5d581d246b86413dfc29d63c6d0
 
 # The gemini-api release this image installs, recorded in the image as
 # GEMINI_API_CLI_VERSION and a label.
-ARG GEMINI_API_CLI_VERSION=v0.5.0
+ARG GEMINI_API_CLI_VERSION=v0.6.0
 
 RUN CGO_ENABLED=0 GOTOOLCHAIN=auto go install -trimpath -ldflags="-s -w" \
         "github.com/google-gemini/gemini-api-cli/cmd/gemini-api@${GEMINI_API_CLI_VERSION}"
@@ -49,7 +49,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ripgrep \
     && rm -rf /var/lib/apt/lists/*
 
-ARG GEMINI_API_CLI_VERSION=v0.5.0
+ARG GEMINI_API_CLI_VERSION=v0.6.0
 LABEL io.agentexecutor.gemini-api.version="${GEMINI_API_CLI_VERSION}"
 ENV GEMINI_API_CLI_VERSION="${GEMINI_API_CLI_VERSION}"
 
