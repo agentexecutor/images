@@ -36,6 +36,7 @@ on:
     paths:
       - '.github/workflows/release.yaml'
       - 'agy-cli/Dockerfile'
+      - 'agy-cli/NOTICE'
       - 'agy/Dockerfile'
       - 'agy/*.go'
       - 'agy/go.mod'
@@ -130,7 +131,7 @@ env:
   # agy runs a Gemini API Managed Agent.
   IMAGE_CATALOG: |
     [
-      {"name": "agy-cli", "context": "agy-cli"},
+      {"name": "agy-cli", "context": "agy-cli", "licenses": "Apache-2.0 AND LicenseRef-Google-Antigravity-Terms"},
       {"name": "agy", "context": "agy"},
       {"name": "mock-gemini-api", "context": "fakes/mock-gemini"}
     ]
@@ -224,6 +225,7 @@ jobs:
       NAME: ${{ matrix.name }}
       CONTEXT: ${{ matrix.context }}
       BUILD_ARGS: ${{ toJSON(matrix.build_args) }}
+      LICENSES: ${{ matrix.licenses || 'Apache-2.0' }}
       PLATFORMS: linux/amd64,linux/arm64
     steps:
       - name: Checkout
@@ -283,7 +285,7 @@ jobs:
               --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
               --label "org.opencontainers.image.version=${TAG}" \
               --label "org.opencontainers.image.revision=${revision}" \
-              --label "org.opencontainers.image.licenses=Apache-2.0" \
+              --label "org.opencontainers.image.licenses=${LICENSES}" \
               --provenance=false \
               --metadata-file "${metadata}" \
               --push \
