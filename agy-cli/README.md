@@ -64,10 +64,11 @@ ax ssh antigravity-example -- cat /workspace/.ax/output
 ax ssh antigravity-example -- python3 /workspace/hello.py
 ```
 
-The image includes the latest `agy` at the time it was built. The Gateway
-injects the real API key outside the sandbox; the task only sees a
-placeholder. The Secret setup is described under "Injecting credentials" in
-google/ax's `docs/manifests.md`.
+The image pins a specific `agy` release verified by SHA-512 with auto-update
+disabled (`AGY_CLI_DISABLE_AUTO_UPDATE=true`), and is rebuilt regularly to pick
+up security updates. The Gateway injects the real API key outside the sandbox;
+the task only sees a placeholder. The Secret setup is described under
+"Injecting credentials" in google/ax's `docs/manifests.md`.
 
 Give the task at least `2Gi` of memory (`4Gi` recommended); the default
 `512Mi` is too small for `agy` and its session state.
@@ -104,3 +105,13 @@ it.
 ## Security
 
 - With an `https` Gateway rule, the API key never enters the sandbox.
+
+## Terms and privacy
+
+This image contains the Google Antigravity CLI, which is proprietary Google
+software and is not covered by this project's Apache-2.0 license. Use of it is
+subject to the [Google Terms of Service](https://policies.google.com/terms),
+the [Google Antigravity Additional Terms](https://antigravity.google/terms),
+and the [Google Privacy Policy](https://policies.google.com/privacy).
+Antigravity collects interaction data as described in those terms. See
+[`NOTICE`](NOTICE) (also included at `/NOTICE` inside the image).

@@ -37,4 +37,16 @@ where="$(run 'command -v agy')" || fail "agy is not on PATH"
 [[ "${where}" == "/usr/local/bin/agy" ]] || fail "agy at ${where}, want /usr/local/bin/agy"
 version="$(docker run --rm --entrypoint agy "${img}" --version | tr -d '[:space:]')" || fail "agy --version failed"
 
+expected_version="$(docker inspect --format '{{index .Config.Labels "io.agentexecutor.agy-cli.version"}}' "${img}")"
+[[ -n "${expected_version}" && "${version}" == "${expected_version}" ]] || fail "agy version ${version} != label ${expected_version}"
+
+licenses="$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.licenses"}}' "${img}")"
+[[ "${licenses}" == *"LicenseRef-Google-Antigravity-Terms"* ]] || fail "missing Antigravity terms in org.opencontainers.image.licenses (${licenses})"
+
+terms="$(docker inspect --format '{{index .Config.Labels "io.agentexecutor.agy-cli.terms"}}' "${img}")"
+[[ "${terms}" == *"https://antigravity.google/terms"* ]] || fail "missing Antigravity terms URL in io.agentexecutor.agy-cli.terms label"
+
+run 'grep -q "https://antigravity.google/terms" /NOTICE' || fail "missing or incomplete /NOTICE"
+run 'grep -q "https://antigravity.google/terms" /usr/local/share/doc/agy-cli/NOTICE' || fail "missing or incomplete /usr/local/share/doc/agy-cli/NOTICE"
+
 echo "verify_image: ${img} OK, agy ${version}"
